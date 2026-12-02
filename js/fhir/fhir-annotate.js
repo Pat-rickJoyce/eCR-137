@@ -41,7 +41,8 @@
     '11348-0': `Past Medical History Section ${CCDA}.2.20`,
     '10187-3': 'Review of Systems Section 1.3.6.1.4.1.19376.1.5.3.1.3.18',
     '10154-3': 'Chief Complaint Section 1.3.6.1.4.1.19376.1.5.3.1.1.13.2.1',
-    '83910-0': `Emergency Outbreak Information Section ${ECR}.2.2.4`
+    '83910-0': `Emergency Outbreak Information Section ${ECR}.2.2.4`,
+    '90767-5': `no CDA section of its own: the Pregnancy Observation ${ECR}.3.8 entries of the CDA Social History Section, placed here as eicr-composition defines`
   };
   const RR_SECTIONS = {
     '88084-9': 'Reportability Response Subject: the subject line of the response',

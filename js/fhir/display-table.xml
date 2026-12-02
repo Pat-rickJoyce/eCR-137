@@ -51,7 +51,7 @@
   <entry system="http://loinc.org" code="14461-8" display="Chlamydia trachomatis [Presence] in Blood by Organism specific culture"/>
   <entry system="http://loinc.org" code="14479-0" display="Diphtheria identified in Throat by Organism specific culture"/>
   <entry system="http://loinc.org" code="15114-2" display="Arsenic [Moles/volume] in Blood"/>
-  <entry system="http://loinc.org" code="16588-6" display="Chlamydophila psittaci IgM Ab [Units/volume] in Cerebral spinal fluid"/>
+  <entry system="http://loinc.org" code="16588-6" display="Chlamydophila psittaci IgM Ab [Units/volume] in Cerebrospinal Fluid"/>
   <entry system="http://loinc.org" code="18185-9" display="Gestational age"/>
   <entry system="http://loinc.org" code="2030-5" display="Carboxyhemoglobin/Hemoglobin.total in Arterial blood"/>
   <entry system="http://loinc.org" code="20563-3" display="Carboxyhemoglobin/Hemoglobin.total in Blood"/>
@@ -72,7 +72,7 @@
   <entry system="http://loinc.org" code="33747-0"/>
   <entry system="http://loinc.org" code="3376-1" display="Barbiturates [Presence] in Serum, Plasma or Blood"/>
   <entry system="http://loinc.org" code="35352-4" display="Mycobacterium tuberculosis genotype [Identifier] in Isolate"/>
-  <entry system="http://loinc.org" code="35419-1" display="Herpes simplex virus identified in Cerebral spinal fluid by Organism specific culture"/>
+  <entry system="http://loinc.org" code="35419-1" display="Herpes simplex virus identified in Cerebrospinal Fluid by Organism specific culture"/>
   <entry system="http://loinc.org" code="38354-7" display="Bartonella sp identified in Specimen by Organism specific culture"/>
   <entry system="http://loinc.org" code="38377-8" display="Cryptococcus neoformans [Presence] in Specimen by Organism specific culture"/>
   <entry system="http://loinc.org" code="39017-9" display="Mycobacterium tuberculosis tuberculin stimulated gamma interferon/Mitogen stimulated gamma interferon in Blood"/>
@@ -99,7 +99,7 @@
   <entry system="http://loinc.org" code="53909-8" display="Mycobacterium sp identified in Pleural fluid by Organism specific culture"/>
   <entry system="http://loinc.org" code="53941-1" display="Vibrio cholerae toxin Ag [Presence] in Isolate"/>
   <entry system="http://loinc.org" code="55751-2" display="Public health Case report"/>
-  <entry system="http://loinc.org" code="57309-7" display="PRNP gene mutations found [Identifier] in Blood or Tissue by Molecular genetics method Nominal"/>
+  <entry system="http://loinc.org" code="57309-7" display="PRNP gene mutations found [Identifier] in Blood or Tissue by Targeted gene mutation analysis Nominal"/>
   <entry system="http://loinc.org" code="58410-2" display="CBC panel - Blood by Automated count"/>
   <entry system="http://loinc.org" code="59408-5" display="Oxygen saturation in Arterial blood by Pulse oximetry"/>
   <entry system="http://loinc.org" code="60270-6" display="Rabies virus RNA [Presence] in Isolate by NAA with probe detection"/>
@@ -111,7 +111,7 @@
   <entry system="http://loinc.org" code="70851-1" display="Burkholderia pseudomallei [Presence] in Specimen by Organism specific culture"/>
   <entry system="http://loinc.org" code="72166-2" display="Tobacco smoking status"/>
   <entry system="http://loinc.org" code="73771-8" display="Birth order"/>
-  <entry system="http://loinc.org" code="74843-4" display="Baylisascaris sp IgG Ab [Presence] in Cerebral spinal fluid by Immunoassay"/>
+  <entry system="http://loinc.org" code="74843-4" display="Baylisascaris sp IgG Ab [Presence] in Cerebrospinal Fluid by Immunoassay"/>
   <entry system="http://loinc.org" code="75274-1" display="Characteristics of residence"/>
   <entry system="http://loinc.org" code="76691-5" display="Gender identity"/>
   <entry system="http://loinc.org" code="78375-3" display="Discharge diagnosis Narrative"/>
@@ -166,7 +166,7 @@
   <entry system="http://snomed.info/sct" code="10625551000119103" display="Bronchopneumonia caused by respiratory syncytial virus"/>
   <entry system="http://snomed.info/sct" code="10625831000119107" display="Chemical pneumonitis caused by anesthesia"/>
   <entry system="http://snomed.info/sct" code="10665004" display="Mumps pancreatitis"/>
-  <entry system="http://snomed.info/sct" code="10679007" display="Infection by Giardia lamblia"/>
+  <entry system="http://snomed.info/sct" code="10679007" display="Infection caused by Giardia duodenalis"/>
   <entry system="http://snomed.info/sct" code="10706006" display="Tuberculosis of central nervous system"/>
   <entry system="http://snomed.info/sct" code="10751311000119100" display="Salpingitis due to ectopic pregnancy"/>
   <entry system="http://snomed.info/sct" code="10809061000119106" display="Malaria in mother complicating childbirth"/>
@@ -242,7 +242,7 @@
   <entry system="http://snomed.info/sct" code="1193749009" display="Vibrio cholerae enteritis of small intestine"/>
   <entry system="http://snomed.info/sct" code="11999007" display="Inactive tuberculosis"/>
   <entry system="http://snomed.info/sct" code="120241000119100" display="Glomerulonephritis due to hepatitis C"/>
-  <entry system="http://snomed.info/sct" code="1217628008" display="Congenital anophthalmos with orbital implant"/>
+  <entry system="http://snomed.info/sct" code="1217628008" display="Congenital absence of eye with orbital implant"/>
   <entry system="http://snomed.info/sct" code="122555007" display="Venous blood specimen"/>
   <entry system="http://snomed.info/sct" code="1237074000" display="Congenital atrioventricular septal defect"/>
   <entry system="http://snomed.info/sct" code="1237470001" display="Lethal fetal brain malformation, duodenal atresia, bilateral renal hypoplasia syndrome"/>

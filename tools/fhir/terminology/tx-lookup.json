@@ -302,7 +302,7 @@
  {
   "system": "http://loinc.org",
   "code": "16588-6",
-  "display": "Chlamydophila psittaci IgM Ab [Units/volume] in Cerebral spinal fluid",
+  "display": "Chlamydophila psittaci IgM Ab [Units/volume] in Cerebrospinal Fluid",
   "status": "ok"
  },
  {
@@ -428,7 +428,7 @@
  {
   "system": "http://loinc.org",
   "code": "35419-1",
-  "display": "Herpes simplex virus identified in Cerebral spinal fluid by Organism specific culture",
+  "display": "Herpes simplex virus identified in Cerebrospinal Fluid by Organism specific culture",
   "status": "ok"
  },
  {
@@ -590,7 +590,7 @@
  {
   "system": "http://loinc.org",
   "code": "57309-7",
-  "display": "PRNP gene mutations found [Identifier] in Blood or Tissue by Molecular genetics method Nominal",
+  "display": "PRNP gene mutations found [Identifier] in Blood or Tissue by Targeted gene mutation analysis Nominal",
   "status": "ok"
  },
  {
@@ -650,7 +650,7 @@
  {
   "system": "http://loinc.org",
   "code": "74843-4",
-  "display": "Baylisascaris sp IgG Ab [Presence] in Cerebral spinal fluid by Immunoassay",
+  "display": "Baylisascaris sp IgG Ab [Presence] in Cerebrospinal Fluid by Immunoassay",
   "status": "ok"
  },
  {
@@ -974,7 +974,7 @@
  {
   "system": "http://snomed.info/sct",
   "code": "10679007",
-  "display": "Infection by Giardia lamblia",
+  "display": "Infection caused by Giardia duodenalis",
   "status": "ok"
  },
  {
@@ -1430,7 +1430,7 @@
  {
   "system": "http://snomed.info/sct",
   "code": "1217628008",
-  "display": "Congenital anophthalmos with orbital implant",
+  "display": "Congenital absence of eye with orbital implant",
   "status": "ok"
  },
  {

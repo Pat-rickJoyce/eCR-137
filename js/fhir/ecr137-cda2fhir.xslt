@@ -15,7 +15,8 @@
   xmlns:e137="urn:ecr137"
   xmlns:math="http://www.w3.org/2005/xpath-functions/math"
   xmlns:xs="http://www.w3.org/2001/XMLSchema"
-  exclude-result-prefixes="fhir cda uuid e137 math xs">
+  xmlns:map="http://www.w3.org/2005/xpath-functions/map"
+  exclude-result-prefixes="fhir cda uuid e137 math xs map">
 
   <xsl:import href="../../vendor/ecr-transforms/transforms/cda2fhir-r4/NativeUUIDGen-cda2fhir.xslt"/>
 
@@ -47,7 +48,105 @@
     <xsl:variable name="vFhir"><xsl:apply-templates select="$vPre" mode="convert"/></xsl:variable>
     <xsl:variable name="vPost"><xsl:apply-templates select="$vFhir" mode="ecr137-post"/></xsl:variable>
     <xsl:variable name="vPerf"><xsl:apply-templates select="$vPost" mode="ecr137-performer"/></xsl:variable>
-    <xsl:apply-templates select="$vPerf" mode="ecr137-narrative"/>
+    <xsl:variable name="vSections"><xsl:apply-templates select="$vPerf" mode="ecr137-sections"/></xsl:variable>
+    <xsl:apply-templates select="$vSections" mode="ecr137-narrative"/>
+  </xsl:template>
+
+  <!-- ===== ecr137-sections: placement the eicr-composition profile and the IG's eICR example use =====
+       Pregnancy: the CDA records the Pregnancy Observation (with Estimated Date of Delivery and Gestational Age) in
+       the Social History Section; eicr-composition has a Pregnancy Section (LOINC 90767-5, slice
+       slicePregnancyStatusObservation us-ph-pregnancy-status-observation), so those entries move there.
+       Gender identity: us-ph-patient carries it as the Must Support extension us-ph-genderidentity-extension (as in the
+       IG's Patient example), so the CDA Gender Identity Observation becomes that extension and is removed with the
+       references to it (a Provenance that targets only it goes too). -->
+  <xsl:mode name="ecr137-sections" on-no-match="shallow-copy"/>
+  <xsl:variable name="vPregnancyCodes" select="('82810-3', '11778-8', '18185-9')"/>
+  <!-- Entries referenced only by dropped entries (the gender identity Observation's author PractitionerRole and its
+       Practitioner) would be unreachable from the Composition: they are dropped too -->
+  <xsl:function name="e137:with-dependents" as="xs:string*">
+    <xsl:param name="pBundle" as="element()"/>
+    <xsl:param name="pDrop" as="xs:string*"/>
+    <xsl:variable name="vNew" select="for $u in distinct-values($pBundle/fhir:entry[fhir:fullUrl/@value = $pDrop]/fhir:resource//fhir:reference/@value)
+        [not(. = $pDrop)][. = $pBundle/fhir:entry/fhir:fullUrl/@value]
+        return $u[empty($pBundle/fhir:entry[not(fhir:fullUrl/@value = ($pDrop, $u))][fhir:resource//fhir:reference/@value = $u])]"/>
+    <xsl:sequence select="if (empty($vNew)) then $pDrop else e137:with-dependents($pBundle, ($pDrop, $vNew))"/>
+  </xsl:function>
+
+  <xsl:template match="fhir:Bundle" mode="ecr137-sections">
+    <xsl:variable name="vSocial" select="fhir:entry/fhir:resource/fhir:Composition/fhir:section[fhir:code/fhir:coding/fhir:code/@value = '29762-2']"/>
+    <xsl:variable name="vSocialObs" select="key('kEntryByUrl', $vSocial/fhir:entry/fhir:reference/@value)/fhir:resource/fhir:Observation"/>
+    <xsl:variable name="vPreg" select="$vSocialObs[fhir:code/fhir:coding/fhir:code/@value = $vPregnancyCodes]/../../fhir:fullUrl/@value/string()"/>
+    <xsl:variable name="vGender" select="$vSocialObs[fhir:code/fhir:coding/fhir:code/@value = '76691-5'][fhir:valueCodeableConcept]"/>
+    <xsl:variable name="vGenderUrls" select="$vGender/../../fhir:fullUrl/@value/string()"/>
+    <xsl:variable name="vProv" select="fhir:entry[fhir:resource/fhir:Provenance[every $t in fhir:target/fhir:reference/@value satisfies $t = $vGenderUrls]][exists($vGenderUrls)]/fhir:fullUrl/@value/string()"/>
+    <xsl:copy>
+      <xsl:apply-templates select="@* | node()" mode="ecr137-sections">
+        <xsl:with-param name="pPreg" select="$vPreg" tunnel="yes"/>
+        <xsl:with-param name="pGender" select="$vGender[1]" tunnel="yes"/>
+        <xsl:with-param name="pDrop" select="e137:with-dependents(., ($vGenderUrls, $vProv))" tunnel="yes"/>
+      </xsl:apply-templates>
+    </xsl:copy>
+  </xsl:template>
+
+  <xsl:template match="fhir:Bundle/fhir:entry" mode="ecr137-sections">
+    <xsl:param name="pDrop" tunnel="yes"/>
+    <xsl:if test="not(fhir:fullUrl/@value = $pDrop)"><xsl:next-match/></xsl:if>
+  </xsl:template>
+  <xsl:template match="fhir:*[fhir:reference/@value]" mode="ecr137-sections">
+    <xsl:param name="pDrop" tunnel="yes"/>
+    <xsl:param name="pPreg" tunnel="yes"/>
+    <xsl:if test="not(fhir:reference/@value = $pDrop) and not(self::fhir:entry[parent::fhir:section[fhir:code/fhir:coding/fhir:code/@value = '29762-2']] and fhir:reference/@value = $pPreg)"><xsl:next-match/></xsl:if>
+  </xsl:template>
+
+  <xsl:template match="fhir:Composition/fhir:section[fhir:code/fhir:coding/fhir:code/@value = '29762-2'][1]" mode="ecr137-sections">
+    <xsl:param name="pPreg" tunnel="yes"/>
+    <xsl:next-match/>
+    <xsl:if test="exists($pPreg) and not(../fhir:section[fhir:code/fhir:coding/fhir:code/@value = '90767-5'])">
+      <xsl:variable name="vRoot" select="root(.)"/>
+      <section>
+        <title value="Pregnancy Section"/>
+        <code><coding><system value="http://loinc.org"/><code value="90767-5"/><display value="Pregnancy summary Document"/></coding></code>
+        <text>
+          <status value="generated"/>
+          <div xmlns="http://www.w3.org/1999/xhtml">
+            <table>
+              <thead><tr><th>Observation</th><th>Value</th><th>Date</th></tr></thead>
+              <tbody>
+                <xsl:for-each select="key('kEntryByUrl', $pPreg, $vRoot)/fhir:resource/fhir:Observation">
+                  <tr>
+                    <td><xsl:value-of select="(fhir:code/fhir:coding/fhir:display/@value, fhir:code/fhir:text/@value, fhir:code/fhir:coding/fhir:code/@value)[1]"/></td>
+                    <td><xsl:value-of select="(fhir:valueCodeableConcept/fhir:coding/fhir:display/@value, fhir:valueCodeableConcept/fhir:text/@value,
+                        fhir:valueDateTime/@value, string-join((fhir:valueQuantity/fhir:value/@value, (fhir:valueQuantity/fhir:unit/@value, fhir:valueQuantity/fhir:code/@value)[1]), ' '),
+                        fhir:valueString/@value)[normalize-space()][1]"/></td>
+                    <td><xsl:value-of select="(fhir:effectiveDateTime/@value, fhir:effectivePeriod/fhir:start/@value)[1]"/></td>
+                  </tr>
+                </xsl:for-each>
+              </tbody>
+            </table>
+          </div>
+        </text>
+        <xsl:for-each select="$pPreg"><entry><reference value="{.}"/></entry></xsl:for-each>
+      </section>
+    </xsl:if>
+  </xsl:template>
+
+  <xsl:template match="fhir:entry/fhir:resource/fhir:Patient" mode="ecr137-sections">
+    <xsl:param name="pGender" tunnel="yes"/>
+    <xsl:choose>
+      <xsl:when test="$pGender and not(fhir:extension/@url = 'http://hl7.org/fhir/us/ecr/StructureDefinition/us-ph-genderidentity-extension')">
+        <xsl:variable name="vHead" select="fhir:id | fhir:meta | fhir:implicitRules | fhir:language | fhir:text | fhir:contained | fhir:extension"/>
+        <xsl:copy>
+          <xsl:apply-templates select="@* | $vHead" mode="ecr137-sections"/>
+          <extension url="http://hl7.org/fhir/us/ecr/StructureDefinition/us-ph-genderidentity-extension">
+            <extension url="value">
+              <valueCodeableConcept><xsl:copy-of select="$pGender/fhir:valueCodeableConcept/node()"/></valueCodeableConcept>
+            </extension>
+          </extension>
+          <xsl:apply-templates select="* except $vHead" mode="ecr137-sections"/>
+        </xsl:copy>
+      </xsl:when>
+      <xsl:otherwise><xsl:next-match/></xsl:otherwise>
+    </xsl:choose>
   </xsl:template>
 
   <!-- ===== ecr137-narrative: generated narrative for resources without text (dom-6) ===== -->
@@ -131,6 +230,54 @@
   </xsl:template>
 
   <!-- ===== ecr137-post: FHIR rules ===== -->
+
+  <!-- Travel location: the Geographical location history value set (PHIN VADS 2.16.840.1.114222.4.11.3201, bound to
+       us-ph-travel-history component:travelLocation) holds ISO 3166-1 alpha-3 codes, as in the IG's travel history
+       examples (FJI). A two-letter country code from the CDA becomes its alpha-3 code (ISO 3166-1, from the iso-codes
+       data). -->
+  <xsl:variable name="vIso3166Alpha3" as="map(xs:string, xs:string)" select="map{
+      'AD':'AND', 'AE':'ARE', 'AF':'AFG', 'AG':'ATG', 'AI':'AIA', 'AL':'ALB', 'AM':'ARM', 'AO':'AGO', 'AQ':'ATA',
+      'AR':'ARG', 'AS':'ASM', 'AT':'AUT', 'AU':'AUS', 'AW':'ABW', 'AX':'ALA', 'AZ':'AZE', 'BA':'BIH', 'BB':'BRB',
+      'BD':'BGD', 'BE':'BEL', 'BF':'BFA', 'BG':'BGR', 'BH':'BHR', 'BI':'BDI', 'BJ':'BEN', 'BL':'BLM', 'BM':'BMU',
+      'BN':'BRN', 'BO':'BOL', 'BQ':'BES', 'BR':'BRA', 'BS':'BHS', 'BT':'BTN', 'BV':'BVT', 'BW':'BWA', 'BY':'BLR',
+      'BZ':'BLZ', 'CA':'CAN', 'CC':'CCK', 'CD':'COD', 'CF':'CAF', 'CG':'COG', 'CH':'CHE', 'CI':'CIV', 'CK':'COK',
+      'CL':'CHL', 'CM':'CMR', 'CN':'CHN', 'CO':'COL', 'CR':'CRI', 'CU':'CUB', 'CV':'CPV', 'CW':'CUW', 'CX':'CXR',
+      'CY':'CYP', 'CZ':'CZE', 'DE':'DEU', 'DJ':'DJI', 'DK':'DNK', 'DM':'DMA', 'DO':'DOM', 'DZ':'DZA', 'EC':'ECU',
+      'EE':'EST', 'EG':'EGY', 'EH':'ESH', 'ER':'ERI', 'ES':'ESP', 'ET':'ETH', 'FI':'FIN', 'FJ':'FJI', 'FK':'FLK',
+      'FM':'FSM', 'FO':'FRO', 'FR':'FRA', 'GA':'GAB', 'GB':'GBR', 'GD':'GRD', 'GE':'GEO', 'GF':'GUF', 'GG':'GGY',
+      'GH':'GHA', 'GI':'GIB', 'GL':'GRL', 'GM':'GMB', 'GN':'GIN', 'GP':'GLP', 'GQ':'GNQ', 'GR':'GRC', 'GS':'SGS',
+      'GT':'GTM', 'GU':'GUM', 'GW':'GNB', 'GY':'GUY', 'HK':'HKG', 'HM':'HMD', 'HN':'HND', 'HR':'HRV', 'HT':'HTI',
+      'HU':'HUN', 'ID':'IDN', 'IE':'IRL', 'IL':'ISR', 'IM':'IMN', 'IN':'IND', 'IO':'IOT', 'IQ':'IRQ', 'IR':'IRN',
+      'IS':'ISL', 'IT':'ITA', 'JE':'JEY', 'JM':'JAM', 'JO':'JOR', 'JP':'JPN', 'KE':'KEN', 'KG':'KGZ', 'KH':'KHM',
+      'KI':'KIR', 'KM':'COM', 'KN':'KNA', 'KP':'PRK', 'KR':'KOR', 'KW':'KWT', 'KY':'CYM', 'KZ':'KAZ', 'LA':'LAO',
+      'LB':'LBN', 'LC':'LCA', 'LI':'LIE', 'LK':'LKA', 'LR':'LBR', 'LS':'LSO', 'LT':'LTU', 'LU':'LUX', 'LV':'LVA',
+      'LY':'LBY', 'MA':'MAR', 'MC':'MCO', 'MD':'MDA', 'ME':'MNE', 'MF':'MAF', 'MG':'MDG', 'MH':'MHL', 'MK':'MKD',
+      'ML':'MLI', 'MM':'MMR', 'MN':'MNG', 'MO':'MAC', 'MP':'MNP', 'MQ':'MTQ', 'MR':'MRT', 'MS':'MSR', 'MT':'MLT',
+      'MU':'MUS', 'MV':'MDV', 'MW':'MWI', 'MX':'MEX', 'MY':'MYS', 'MZ':'MOZ', 'NA':'NAM', 'NC':'NCL', 'NE':'NER',
+      'NF':'NFK', 'NG':'NGA', 'NI':'NIC', 'NL':'NLD', 'NO':'NOR', 'NP':'NPL', 'NR':'NRU', 'NU':'NIU', 'NZ':'NZL',
+      'OM':'OMN', 'PA':'PAN', 'PE':'PER', 'PF':'PYF', 'PG':'PNG', 'PH':'PHL', 'PK':'PAK', 'PL':'POL', 'PM':'SPM',
+      'PN':'PCN', 'PR':'PRI', 'PS':'PSE', 'PT':'PRT', 'PW':'PLW', 'PY':'PRY', 'QA':'QAT', 'RE':'REU', 'RO':'ROU',
+      'RS':'SRB', 'RU':'RUS', 'RW':'RWA', 'SA':'SAU', 'SB':'SLB', 'SC':'SYC', 'SD':'SDN', 'SE':'SWE', 'SG':'SGP',
+      'SH':'SHN', 'SI':'SVN', 'SJ':'SJM', 'SK':'SVK', 'SL':'SLE', 'SM':'SMR', 'SN':'SEN', 'SO':'SOM', 'SR':'SUR',
+      'SS':'SSD', 'ST':'STP', 'SV':'SLV', 'SX':'SXM', 'SY':'SYR', 'SZ':'SWZ', 'TC':'TCA', 'TD':'TCD', 'TF':'ATF',
+      'TG':'TGO', 'TH':'THA', 'TJ':'TJK', 'TK':'TKL', 'TL':'TLS', 'TM':'TKM', 'TN':'TUN', 'TO':'TON', 'TR':'TUR',
+      'TT':'TTO', 'TV':'TUV', 'TW':'TWN', 'TZ':'TZA', 'UA':'UKR', 'UG':'UGA', 'UM':'UMI', 'US':'USA', 'UY':'URY',
+      'UZ':'UZB', 'VA':'VAT', 'VC':'VCT', 'VE':'VEN', 'VG':'VGB', 'VI':'VIR', 'VN':'VNM', 'VU':'VUT', 'WF':'WLF',
+      'WS':'WSM', 'YE':'YEM', 'YT':'MYT', 'ZA':'ZAF', 'ZM':'ZMB', 'ZW':'ZWE' }"/>
+  <xsl:template match="fhir:Observation[fhir:meta/fhir:profile/@value = 'http://hl7.org/fhir/us/ecr/StructureDefinition/us-ph-travel-history']/fhir:component/fhir:valueCodeableConcept/fhir:coding[fhir:system/@value = ('urn:iso:std:iso:3166', 'urn:oid:1.0.3166.1')][map:contains($vIso3166Alpha3, string(fhir:code/@value))]" mode="ecr137-post" priority="3">
+    <coding>
+      <system value="urn:iso:std:iso:3166"/>
+      <code value="{$vIso3166Alpha3(string(fhir:code/@value))}"/>
+    </coding>
+  </xsl:template>
+
+  <!-- Lab results: the eicr-composition Results section slice is us-ph-lab-result-observation (based on
+       us-core-observation-lab), as in the IG's Results section example -->
+  <xsl:template match="fhir:Observation/fhir:meta/fhir:profile/@value[. = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-lab']" mode="ecr137-post">
+    <xsl:attribute name="value" select="'http://hl7.org/fhir/us/ecr/StructureDefinition/us-ph-lab-result-observation'"/>
+  </xsl:template>
+
+
 
   <!-- Guardian contact: upstream codes it GUARD (v3-RoleClass) only, which is not in the extensible Patient
        Contact Relationship value set (v2-0131). Following the FHIR R4 infant examples, the relationship also carries
