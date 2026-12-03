@@ -8,7 +8,7 @@
  * using XSLT stylesheets for human-readable viewing.
  *
  * Dependencies:
- * - Browser XSLTProcessor API
+ * - SaxonJS (vendor/saxon-js/SaxonJS2.rt.js) and js/cda-html-bundle.js
  * - DOMParser API
  *
  * @medical-software CRITICAL - Accurate transformation ensures proper document viewing
@@ -92,66 +92,50 @@ function debugXmlStructure(xmlString, docType) {
 }
 
 /**
- * XML to HTML Transformation
- * Transforms CDA XML to HTML using XSLT stylesheet
+ * CDA to HTML Transformation
+ * Renders a CDA eICR or RR to HTML with the CDA display stylesheets (CDAR2_eCR_eICR-2.xsl, CDAR2_eCR_RR.xsl),
+ * run by SaxonJS from the compiled bundle in js/cda-html-bundle.js. Browsers no longer provide XSLTProcessor
+ * (Chrome removed it in version 158), so the transformation does not use the browser's XSLT engine.
  *
  * @param {string} xmlString - The CDA XML document
- * @param {string} xsltString - The XSLT stylesheet
- * @returns {string} Transformed HTML document
+ * @param {'eicr'|'rr'} kind - Which display stylesheet to apply
+ * @returns {Promise<string>} Transformed HTML document
  * @throws {Error} If transformation fails
  */
-function xmlToHtml(xmlString, xsltString) {
+let cdaHtmlPoolPromise = null;
+
+// Each stylesheet reads its own text through document(''): parse it once, keyed by the URI the stylesheet resolves
+function cdaHtmlDocumentPool() {
+  if (!cdaHtmlPoolPromise) {
+    const b = window.ECR137_CDA_HTML;
+    cdaHtmlPoolPromise = Promise.all(Object.entries(b.docs).map(async ([rel, text]) => {
+      const doc = await SaxonJS.getResource({ text, type: 'xml' });
+      return [new URL(rel, document.baseURI).href, doc];
+    })).then(entries => Object.fromEntries(entries));
+  }
+  return cdaHtmlPoolPromise;
+}
+
+async function cdaToHtml(xmlString, kind) {
   try {
-    console.log('Starting XML transformation...');
-    console.log('XML length:', xmlString.length);
-    console.log('XSLT length:', xsltString.length);
-
-    const parser = new DOMParser();
-
-    // Parse XML
-    const xml = parser.parseFromString(xmlString, 'application/xml');
-    const xmlParseErrors = xml.getElementsByTagName('parsererror');
-    if (xmlParseErrors.length > 0) {
-      console.error('XML parsing error:', xmlParseErrors[0].textContent);
-      console.log('Full XML content length:', xmlString.length);
-      console.log('XML starts with:', xmlString.substring(0, 200));
-      console.log('XML around error area:', xmlString.substring(1680, 1700)); // Adjust numbers based on error line
-      throw new Error('Invalid XML document');
-    }
-
-    // Parse XSLT
-    const xsl = parser.parseFromString(xsltString, 'application/xml');
-    const xslParseErrors = xsl.getElementsByTagName('parsererror');
-    if (xslParseErrors.length > 0) {
-      console.error('XSLT parsing error:', xslParseErrors[0].textContent);
-      throw new Error('Invalid XSLT stylesheet');
-    }
-
-    // Create and configure processor
-    const processor = new XSLTProcessor();
-    processor.importStylesheet(xsl);
-
-    // Transform
-    const resultDocument = processor.transformToDocument(xml);
-
-    // Check if transformation produced anything
-    if (!resultDocument || !resultDocument.documentElement) {
-      console.error('XSLT transformation produced no output');
-      throw new Error('XSLT transformation failed - no output generated');
-    }
-
-    // Serialize result
-    const serializer = new XMLSerializer();
-    const htmlString = '<!DOCTYPE html>\n' + serializer.serializeToString(resultDocument);
-
-    console.log('Transformation successful. Output length:', htmlString.length);
-    console.log('Output starts with:', htmlString.substring(0, 200));
-
-    return htmlString;
-
+    const b = window.ECR137_CDA_HTML;
+    if (!window.SaxonJS || !b || !b[kind]) throw new Error('CDA rendering components did not load.');
+    const pool = await cdaHtmlDocumentPool();
+    const result = SaxonJS.transform({
+      stylesheetInternal: b[kind].sef,
+      stylesheetBaseURI: new URL(b[kind].stylesheet, document.baseURI).href,
+      sourceText: xmlString,
+      documentPool: pool,
+      destination: 'serialized',
+      // The stylesheets declare HTML 4.01, which the SaxonJS serializer does not write: serialize as HTML5
+      outputProperties: { method: 'html', version: '5.0', 'html-version': 5, encoding: 'UTF-8' }
+    }, 'sync');
+    const html = result.principalResult;
+    if (!html || !html.trim()) throw new Error('no output generated');
+    return /^\s*<!DOCTYPE/i.test(html) ? html : '<!DOCTYPE html>\n' + html;
   } catch (error) {
-    console.error('XML to HTML transformation failed:', error);
-    throw new Error(`XSLT transformation error: ${error.message}`);
+    console.error('CDA to HTML transformation failed:', error);
+    throw new Error(`CDA to HTML transformation error: ${error.message}`);
   }
 }
 
@@ -162,8 +146,7 @@ function xmlToHtml(xmlString, xsltString) {
  * @returns {Promise<string>} HTML representation
  */
 async function transformEICRToHTML(eicrXml) {
-    const xslt = await fetchXslt(EICR_XSL_URL);
-    return xmlToHtml(eicrXml, xslt);
+    return cdaToHtml(eicrXml, 'eicr');
 }
 
 /**
@@ -173,13 +156,12 @@ async function transformEICRToHTML(eicrXml) {
  * @returns {Promise<string>} HTML representation
  */
 async function transformRRToHTML(rrXml) {
-    const xslt = await fetchXslt(RR_XSL_URL);
-    return xmlToHtml(rrXml, xslt);
+    return cdaToHtml(rrXml, 'rr');
 }
 
 // Expose functions globally for cross-module access
 window.fetchXslt = fetchXslt;
-window.xmlToHtml = xmlToHtml;
+window.cdaToHtml = cdaToHtml;
 window.debugXmlStructure = debugXmlStructure;
 window.transformEICRToHTML = transformEICRToHTML;
 window.transformRRToHTML = transformRRToHTML;

@@ -18,6 +18,8 @@ if (process.env.CDN === 'local') {
   await ctx.route(/xlsx\.full\.min\.js/, r => r.fulfill({ path: 'node_modules/xlsx/dist/xlsx.full.min.js', contentType: 'application/javascript' }));
 }
 await ctx.addInitScript(() => { delete window.showSaveFilePicker; window.showSaveFilePicker = undefined; });
+// Current browsers have no XSLTProcessor (Chrome removed it in version 158): run without it
+await ctx.addInitScript(() => { delete window.XSLTProcessor; });
 let failed = 0;
 for (const form of process.argv.slice(2)) {
   const name = form === '__default__' ? 'default' : path.basename(form, '.json').replace(/[^A-Za-z0-9_-]/g, '_');
