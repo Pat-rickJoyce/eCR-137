@@ -214,7 +214,7 @@ The base filename for all files is constructed from the patient name, Set ID, an
 
 The HTML files provide human-readable CDA renderings using the same XSLT stylesheets used by eCR viewers, making the ZIP useful for direct review without a separate CDA renderer.
 
-> **Note:** ZIP generation requires XSLT transformation, which relies on the browser's built-in XML/XSLT engine. This works most reliably in Chromium-based browsers.
+> **Note:** The HTML renderings are produced in the browser by SaxonJS from the compiled stylesheets in `js/cda-html-bundle.js`, not by the browser's own XSLT engine, which Chrome removed in version 158. After changing `CDAR2_eCR_eICR-2.xsl` or `CDAR2_eCR_RR.xsl`, rebuild the bundle with the commands at the top of `tools/build-cda-html-bundle.mjs`.
 
 ---
 
@@ -327,7 +327,7 @@ The eICR will include a `relatedDocument` element referencing the prior document
 
 - **The patient snapshot card** at the top of the form updates live as you add or remove diagnoses, problems, and lab entries. Use it as a quick completeness check.
 
-- **XSLT rendering** (used for the HTML output in ZIP packages and for in-browser previews) works best in **Chromium-based browsers** (Chrome, Edge). Firefox may have limitations when running from the `file://` protocol locally.
+- **HTML rendering** of the CDA eICR and RR in ZIP packages runs in the browser with SaxonJS, so it does not depend on browser XSLT support.
 
 - **File System Access API:** In Chrome and Edge, the save-file dialogs for eICR, RR, and ZIP allow you to choose where to save each file. In other browsers, files go directly to your default Downloads folder.
 

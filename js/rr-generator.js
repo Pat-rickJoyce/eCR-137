@@ -12,7 +12,7 @@
  * - xml-builders.js (xmlEscape, generateGUID, mapInterp)
  * - file-downloaders.js (generateDynamicFilename)
  * - validation.js (validateFormData)
- * - xslt-processor.js (fetchXslt, xmlToHtml, debugXmlStructure, validateXMLComments)
+ * - xslt-processor.js (cdaToHtml, debugXmlStructure, validateXMLComments)
  *
  * @medical-software CRITICAL - Preserve all XML structure and validation logic
  */
@@ -367,25 +367,10 @@ async function downloadZipOfEICRandRR() {
     validateXMLComments(eicrXml, 'eICR');
     validateXMLComments(rrXml, 'RR');
 
-    // Load XSLT files
-    console.log('Loading XSLT files...');
-    const eicrXsl = await fetchXslt(EICR_XSL_URL);
-    const rrXsl = await fetchXslt(RR_XSL_URL);
-
-    // Verify XSLT files
-    if (eicrXsl.length < 1000 || !eicrXsl.includes('xsl:stylesheet')) {
-      throw new Error('eICR XSLT appears to be invalid or incomplete');
-    }
-    if (rrXsl.length < 1000 || !rrXsl.includes('xsl:stylesheet')) {
-      throw new Error('RR XSLT appears to be invalid or incomplete');
-    }
-
-    // Transform to HTML
-    console.log('Transforming eICR...');
-    const eicrHtml = xmlToHtml(eicrXml, eicrXsl);
-
-    console.log('Transforming RR...');
-    const rrHtml = xmlToHtml(rrXml, rrXsl);
+    // Render to HTML with the CDA display stylesheets (SaxonJS; js/xslt-processor.js)
+    console.log('Rendering eICR and RR to HTML...');
+    const eicrHtml = await cdaToHtml(eicrXml, 'eicr');
+    const rrHtml = await cdaToHtml(rrXml, 'rr');
 
     // Generate filenames
     const data = getFormData();
@@ -453,7 +438,7 @@ async function downloadZipOfEICRandRR() {
 
   } catch (error) {
     console.error('Detailed error:', error);
-    if (error.message.includes('XSLT file') || error.message.includes('XSLT transformation')) {
+    if (error.message.includes('CDA to HTML transformation')) {
       alert(`Transformation failed: ${error.message}\n\nCheck the console for detailed debugging information.`);
     } else {
       alert(`Failed to build ZIP package: ${error.message}\n\nSee console for detailed error information.`);
